@@ -2,6 +2,22 @@
 
 Click **Use this template → Create a new repository**. Create a **private** repository under your own account and invite orion-homework-dev as a collaborator. Complete the assignment and send us your repository link. Please do not publish your solution or open a pull request against this template.
 
+## Getting started
+
+With Java 17 installed, run the tests:
+
+```sh
+./gradlew test
+```
+
+Generate the test coverage report:
+
+```sh
+./gradlew test jacocoTestReport
+```
+
+Open `build/reports/jacoco/test/html/index.html` to view the report. Build the deployable WAR with `./gradlew war`.
+
 ## Objective
 
 Refactor the legacy code to a production ready solution for the notification dispatch service that is maintainable, readable, and scalable using modern practices.
