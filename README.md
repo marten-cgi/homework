@@ -4,7 +4,15 @@ Click **Use this template → Create a new repository**. Create a **private** re
 
 ## Getting started
 
-With Java 17 installed, run the tests:
+With Java 17 installed, run the Spring Boot application:
+
+```sh
+./gradlew bootRun
+```
+
+The application starts on `http://localhost:8080` by default.
+
+Run the tests:
 
 ```sh
 ./gradlew test
@@ -16,7 +24,15 @@ Generate the test coverage report:
 ./gradlew test jacocoTestReport
 ```
 
-Open `build/reports/jacoco/test/html/index.html` to view the report. Build the deployable WAR with `./gradlew war`.
+Open `build/reports/jacoco/test/html/index.html` to view the report.
+
+Build a deployable Spring Boot JAR:
+
+```sh
+./gradlew bootJar
+```
+
+The generated JAR is written to `build/libs/`.
 
 ## Objective
 
@@ -85,6 +101,10 @@ Everything else may be redesigned or rewritten, including the API, database sche
 
 Keep the solution proportional to the problem. The goal is to transform a small but messy system into something clean, understandable, and fit for future change.
 
+## Considerations
+
+- Prefer Spring Boot's dependency management over pinning versions for dependencies it manages.
+  - Override a managed version only for a specific need, and document and test the override.
 
 ## Bonus points
 
