@@ -1,7 +1,7 @@
 package com.example.homework.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -17,8 +17,8 @@ import com.example.homework.notification.exception.NotificationDispatchException
 import com.example.homework.notification.exception.NotificationRejectedException;
 import com.example.homework.notification.exception.UnsupportedNotificationTypeException;
 import com.example.homework.notification.repository.NotificationAttemptRepository;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class NotificationDispatchServiceTest {
 
@@ -26,7 +26,7 @@ public class NotificationDispatchServiceTest {
   private NotificationChannelAdapter emailAdapter;
   private NotificationDispatchService service;
 
-  @Before
+  @BeforeEach
   public void setUp() {
     repository = mock(NotificationAttemptRepository.class);
     emailAdapter = mock(NotificationChannelAdapter.class);
