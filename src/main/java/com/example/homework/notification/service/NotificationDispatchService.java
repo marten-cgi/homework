@@ -6,6 +6,9 @@ import java.util.Map;
 
 import com.example.homework.notification.api.NotificationResponseDto;
 import com.example.homework.notification.channel.NotificationChannelAdapter;
+import com.example.homework.notification.exception.NotificationDispatchException;
+import com.example.homework.notification.exception.NotificationRejectedException;
+import com.example.homework.notification.exception.UnsupportedNotificationTypeException;
 import com.example.homework.notification.repository.NotificationAttemptRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,41 +30,48 @@ public class NotificationDispatchService {
     }
   }
 
-  public synchronized NotificationResponseDto dispatch(String type, String target, String payload)
-      throws Exception {
+  public synchronized NotificationResponseDto dispatch(String type, String target, String payload) {
     String normalizedType = type != null ? type.trim().toUpperCase() : "";
     String normalizedTarget = target != null ? target.trim() : null;
     String normalizedPayload = payload != null ? payload : "";
+
+    if (normalizedType.isEmpty()) {
+      throw new IllegalArgumentException("Type is mandatory.");
+    }
 
     if (normalizedTarget == null || normalizedTarget.isEmpty()) {
       throw new IllegalArgumentException("Target is mandatory.");
     }
 
     if (repository.isBlockedOrRateLimited(normalizedTarget)) {
-      throw new RuntimeException("Business Rule Violation: User is blacklisted or rate-limited by DB policy.");
+      throw new NotificationRejectedException(
+          "Business Rule Violation: User is blacklisted or rate-limited by DB policy.");
     }
 
     long id = repository.openAttempt(normalizedType, normalizedTarget, normalizedPayload);
 
     if (repository.getGlobalFailureCount() >= 3) {
       repository.markAsSkipped(id, "Circuit breaker OPEN via database state.");
-      throw new RuntimeException("Circuit breaker OPEN via database state.");
+      throw new NotificationRejectedException("Circuit breaker OPEN via database state.");
     }
 
     NotificationChannelAdapter adapter = channelAdapters.get(normalizedType);
     if (adapter == null) {
       logger.info("LOGGING TO DB: Unknown type attempted -> {}", type);
       repository.recordUnsupportedType(id, normalizedType);
-      throw new Exception("Unsupported type: " + normalizedType);
+      throw new UnsupportedNotificationTypeException(normalizedType);
     }
 
     try {
       adapter.send(normalizedTarget, normalizedPayload);
       repository.resetFailures(id);
       return repository.getById(id);
-    } catch (Exception e) {
+    } catch (NotificationDispatchException e) {
       repository.recordFailure(id, normalizedTarget, e.getMessage());
       throw e;
+    } catch (Exception e) {
+      repository.recordFailure(id, normalizedTarget, e.getMessage());
+      throw new NotificationDispatchException(e.getMessage(), e);
     }
   }
 

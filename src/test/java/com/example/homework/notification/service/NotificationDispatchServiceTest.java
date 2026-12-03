@@ -13,6 +13,9 @@ import java.util.List;
 
 import com.example.homework.notification.api.NotificationResponseDto;
 import com.example.homework.notification.channel.NotificationChannelAdapter;
+import com.example.homework.notification.exception.NotificationDispatchException;
+import com.example.homework.notification.exception.NotificationRejectedException;
+import com.example.homework.notification.exception.UnsupportedNotificationTypeException;
 import com.example.homework.notification.repository.NotificationAttemptRepository;
 import org.junit.Before;
 import org.junit.Test;
@@ -55,7 +58,7 @@ public class NotificationDispatchServiceTest {
   public void blockedTargetIsRejectedBeforeOpeningAttempt() {
     when(repository.isBlockedOrRateLimited("blocked-user@example.com")).thenReturn(true);
 
-    RuntimeException error = assertThrows(RuntimeException.class,
+    NotificationRejectedException error = assertThrows(NotificationRejectedException.class,
         () -> service.dispatch("SMS", "blocked-user@example.com", "hello"));
 
     assertThat(error.getMessage())
@@ -67,7 +70,8 @@ public class NotificationDispatchServiceTest {
   public void unsupportedTypeIsRecordedAndRejected() {
     when(repository.openAttempt("FAX", "ops@example.com", "hello")).thenReturn(20L);
 
-    Exception error = assertThrows(Exception.class,
+    UnsupportedNotificationTypeException error = assertThrows(
+        UnsupportedNotificationTypeException.class,
         () -> service.dispatch("fax", "ops@example.com", "hello"));
 
     assertThat(error.getMessage()).isEqualTo("Unsupported type: FAX");
@@ -79,7 +83,7 @@ public class NotificationDispatchServiceTest {
     when(repository.openAttempt("SMS", "ok-user@example.com", "hello")).thenReturn(30L);
     when(repository.getGlobalFailureCount()).thenReturn(3);
 
-    RuntimeException error = assertThrows(RuntimeException.class,
+    NotificationRejectedException error = assertThrows(NotificationRejectedException.class,
         () -> service.dispatch("SMS", "ok-user@example.com", "hello"));
 
     assertThat(error.getMessage()).isEqualTo("Circuit breaker OPEN via database state.");
@@ -89,13 +93,14 @@ public class NotificationDispatchServiceTest {
   @Test
   public void adapterFailureIsRecordedAndPropagated() throws Exception {
     when(repository.openAttempt("EMAIL", "error-user@example.com", "boom")).thenReturn(40L);
-    doThrow(new RuntimeException("SMTP Timeout")).when(emailAdapter)
+    doThrow(new NotificationDispatchException("SMTP Timeout")).when(emailAdapter)
         .send("error-user@example.com", "boom");
 
-    RuntimeException error = assertThrows(RuntimeException.class,
+    NotificationDispatchException error = assertThrows(NotificationDispatchException.class,
         () -> service.dispatch("EMAIL", "error-user@example.com", "boom"));
 
     assertThat(error.getMessage()).isEqualTo("SMTP Timeout");
+    assertThat(error.getCause()).isNull();
     verify(repository).recordFailure(40L, "error-user@example.com", "SMTP Timeout");
   }
 

@@ -20,7 +20,7 @@ public class LegacyNotificationController {
   }
 
   @PostMapping("/send")
-  public NotificationResponseDto send(@RequestBody NotificationRequestDto request) throws Exception {
+  public NotificationResponseDto send(@RequestBody NotificationRequestDto request) {
     return dispatchService.dispatch(request.type(), request.target(), request.payload());
   }
 
