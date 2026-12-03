@@ -3,77 +3,38 @@ package com.example.homework.notification;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class LegacyNotificationEngine {
 
   private static final Logger logger = LoggerFactory.getLogger(LegacyNotificationEngine.class);
 
-  private final LegacyDatabaseManager dbManager;
-  private final Map<String, NotificationChannelAdapter> channelAdapters;
+  private final NotificationDispatchService dispatchService;
 
-  public LegacyNotificationEngine(JdbcTemplate jdbcTemplate, List<NotificationChannelAdapter> adapters) {
-    this.dbManager = new LegacyDatabaseManager(jdbcTemplate);
-    this.channelAdapters = new HashMap<>();
-    for (NotificationChannelAdapter adapter : adapters) {
-      channelAdapters.put(adapter.getChannel(), adapter);
-    }
+  @Autowired
+  public LegacyNotificationEngine(NotificationDispatchService dispatchService) {
+    this.dispatchService = dispatchService;
   }
 
   public synchronized LegacyNotificationResponse processNotification(String type, String target, String payload)
       throws Exception {
-
-    String safeType = type != null ? type.trim().toUpperCase() : "";
-    String safeTarget = target != null ? target.trim() : null;
-    String safePayload = payload != null ? payload : "";
-
-    if (safeTarget == null || safeTarget.length() == 0) {
-      throw new IllegalArgumentException("Target is mandatory.");
-    }
-
-    if (dbManager.isUserBlacklistedOrRateLimited(safeTarget)) {
-      throw new RuntimeException("Business Rule Violation: User is blacklisted or rate-limited by DB policy.");
-    }
-
-    long id = dbManager.openDispatch(safeType, safeTarget, safePayload);
-
-    if (dbManager.getFailureCountFromDatabase() >= 3) {
-      dbManager.markAsSkipped(id, "Circuit breaker OPEN via database state.");
-      throw new RuntimeException("Circuit breaker OPEN via database state.");
-    }
-
-    NotificationChannelAdapter adapter = channelAdapters.get(safeType);
-    if (adapter == null) {
-      logger.info("LOGGING TO DB: Unknown type attempted -> {}", type);
-      dbManager.recordUnsupportedType(id, safeType);
-      throw new Exception("Unsupported type: " + type);
-    }
-
-    try {
-      adapter.send(safeTarget, safePayload);
-      dbManager.resetDatabaseFailures(id);
-      return dbManager.getDispatchById(id);
-    } catch (Exception e) {
-      dbManager.recordDatabaseFailure(id, safeTarget, e.getMessage());
-      throw e;
-    }
+    return dispatchService.dispatch(type, target, payload);
   }
 
   public List<LegacyNotificationResponse> getHistory() {
-    return dbManager.getHistory();
+    return dispatchService.getHistory();
   }
 
   public LegacyNotificationResponse getLatestState() {
-    return dbManager.getLatestState();
+    return dispatchService.getLatestState();
   }
 
   public static class LegacyDatabaseManager {
