@@ -4,7 +4,8 @@ Click **Use this template → Create a new repository**. Create a **private** re
 
 ## Getting started
 
-With Java 17 installed, run the Spring Boot application:
+The project uses Java 21 and the Gradle wrapper. With Java 21 available on your
+path, run the Spring Boot application:
 
 ```sh
 ./gradlew bootRun
@@ -15,7 +16,7 @@ The application starts on `http://localhost:8080` by default.
 Run the tests:
 
 ```sh
-./gradlew test
+./gradlew clean test
 ```
 
 Generate the test coverage report:
@@ -105,6 +106,9 @@ Keep the solution proportional to the problem. The goal is to transform a small 
 
 - Prefer Spring Boot's dependency management over pinning versions for dependencies it manages.
   - Override a managed version only for a specific need, and document and test the override.
+- Consider upgrading from Java 17 to the latest LTS release supported by the selected Spring Boot version.
+- Consider renaming `LegacyNotificationController` to `NotificationController` and migrating `/api/legacy/notifications` to a canonical API endpoint when clients can be safely migrated. Preserve the legacy route during the transition, then deprecate and remove it once consumers have moved.
+- Consider renaming database columns and migrating existing data.
 
 ## Bonus points
 
