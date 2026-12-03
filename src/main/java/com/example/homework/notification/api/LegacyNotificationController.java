@@ -1,7 +1,8 @@
-package com.example.homework.notification;
+package com.example.homework.notification.api;
 
 import java.util.List;
 
+import com.example.homework.notification.service.NotificationDispatchService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

@@ -1,4 +1,4 @@
-package com.example.homework.notification;
+package com.example.homework.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.Assert.assertThrows;
@@ -11,6 +11,9 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 
+import com.example.homework.notification.api.NotificationResponseDto;
+import com.example.homework.notification.channel.NotificationChannelAdapter;
+import com.example.homework.notification.repository.NotificationAttemptRepository;
 import org.junit.Before;
 import org.junit.Test;
 

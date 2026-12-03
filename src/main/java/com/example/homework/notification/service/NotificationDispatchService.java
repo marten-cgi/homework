@@ -1,9 +1,12 @@
-package com.example.homework.notification;
+package com.example.homework.notification.service;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.example.homework.notification.api.NotificationResponseDto;
+import com.example.homework.notification.channel.NotificationChannelAdapter;
+import com.example.homework.notification.repository.NotificationAttemptRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;

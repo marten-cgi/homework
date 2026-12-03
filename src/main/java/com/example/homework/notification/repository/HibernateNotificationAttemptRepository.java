@@ -1,8 +1,10 @@
-package com.example.homework.notification;
+package com.example.homework.notification.repository;
 
 import java.sql.Timestamp;
 import java.util.List;
 
+import com.example.homework.notification.api.NotificationResponseDto;
+import com.example.homework.notification.entity.NotificationAttemptEntity;
 import jakarta.persistence.EntityManager;
 
 import org.slf4j.Logger;
@@ -47,19 +49,19 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
     Timestamp now = new Timestamp(System.currentTimeMillis());
 
     NotificationAttemptEntity attempt = new NotificationAttemptEntity();
-    attempt.type = type;
-    attempt.target = target;
-    attempt.payload = payload;
-    attempt.status = "N";
-    attempt.failureCount = currentFailureCount;
-    attempt.dispatchCount = nextDispatchCount;
-    attempt.blocked = blocked;
-    attempt.message = "START";
-    attempt.createdAt = now;
-    attempt.updatedAt = now;
+    attempt.setType(type);
+    attempt.setTarget(target);
+    attempt.setPayload(payload);
+    attempt.setStatus("N");
+    attempt.setFailureCount(currentFailureCount);
+    attempt.setDispatchCount(nextDispatchCount);
+    attempt.setBlocked(blocked);
+    attempt.setMessage("START");
+    attempt.setCreatedAt(now);
+    attempt.setUpdatedAt(now);
     entityManager.persist(attempt);
     entityManager.flush();
-    return attempt.id;
+    return attempt.getId();
   }
 
   @Override
@@ -76,10 +78,10 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   public void recordFailure(long id, String target, String error) {
     NotificationAttemptEntity attempt = entityManager.find(NotificationAttemptEntity.class, id);
     if (attempt != null) {
-      attempt.status = "E";
-      attempt.failureCount = getGlobalFailureCount() + 1;
-      attempt.message = shorten(error);
-      attempt.updatedAt = new Timestamp(System.currentTimeMillis());
+      attempt.setStatus("E");
+      attempt.setFailureCount(getGlobalFailureCount() + 1);
+      attempt.setMessage(shorten(error));
+      attempt.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
     }
     logger.info("[DB AUDIT] Inserted failure record for {}: {}", target, error);
   }
@@ -88,10 +90,10 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   public void resetFailures(long id) {
     NotificationAttemptEntity attempt = entityManager.find(NotificationAttemptEntity.class, id);
     if (attempt != null) {
-      attempt.status = "S";
-      attempt.failureCount = 0;
-      attempt.message = "SENT";
-      attempt.updatedAt = new Timestamp(System.currentTimeMillis());
+      attempt.setStatus("S");
+      attempt.setFailureCount(0);
+      attempt.setMessage("SENT");
+      attempt.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
     }
   }
 
@@ -99,9 +101,9 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   public void recordUnsupportedType(long id, String type) {
     NotificationAttemptEntity attempt = entityManager.find(NotificationAttemptEntity.class, id);
     if (attempt != null) {
-      attempt.status = "U";
-      attempt.message = shorten("Unsupported type: " + type);
-      attempt.updatedAt = new Timestamp(System.currentTimeMillis());
+      attempt.setStatus("U");
+      attempt.setMessage(shorten("Unsupported type: " + type));
+      attempt.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
     }
   }
 
@@ -109,9 +111,9 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   public void markAsSkipped(long id, String message) {
     NotificationAttemptEntity attempt = entityManager.find(NotificationAttemptEntity.class, id);
     if (attempt != null) {
-      attempt.status = "R";
-      attempt.message = shorten(message);
-      attempt.updatedAt = new Timestamp(System.currentTimeMillis());
+      attempt.setStatus("R");
+      attempt.setMessage(shorten(message));
+      attempt.setUpdatedAt(new Timestamp(System.currentTimeMillis()));
     }
   }
 
@@ -155,17 +157,17 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
 
   private NotificationResponseDto toResponse(NotificationAttemptEntity attempt) {
     return new NotificationResponseDto(
-        attempt.id,
-        attempt.type,
-        attempt.target,
-        attempt.payload,
-        attempt.status,
-        attempt.failureCount,
-        attempt.dispatchCount,
-        attempt.blocked,
-        attempt.message,
-        attempt.createdAt,
-        attempt.updatedAt);
+        attempt.getId(),
+        attempt.getType(),
+        attempt.getTarget(),
+        attempt.getPayload(),
+        attempt.getStatus(),
+        attempt.getFailureCount(),
+        attempt.getDispatchCount(),
+        attempt.getBlocked(),
+        attempt.getMessage(),
+        attempt.getCreatedAt(),
+        attempt.getUpdatedAt());
   }
 
   private String shorten(String value) {

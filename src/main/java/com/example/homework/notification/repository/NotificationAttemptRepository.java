@@ -1,6 +1,8 @@
-package com.example.homework.notification;
+package com.example.homework.notification.repository;
 
 import java.util.List;
+
+import com.example.homework.notification.api.NotificationResponseDto;
 
 public interface NotificationAttemptRepository {
   boolean isBlockedOrRateLimited(String target);
