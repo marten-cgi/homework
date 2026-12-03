@@ -9,29 +9,24 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.InitializingBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 
 @Service
-public class LegacyNotificationEngine implements InitializingBean {
+public class LegacyNotificationEngine {
 
   private static final Logger logger = LoggerFactory.getLogger(LegacyNotificationEngine.class);
-  private static final Map<String, INotificationHandler> REGISTRY = new HashMap<String, INotificationHandler>();
 
   private final LegacyDatabaseManager dbManager;
+  private final Map<String, NotificationChannelAdapter> channelAdapters;
 
-  public LegacyNotificationEngine(JdbcTemplate jdbcTemplate) {
+  public LegacyNotificationEngine(JdbcTemplate jdbcTemplate, List<NotificationChannelAdapter> adapters) {
     this.dbManager = new LegacyDatabaseManager(jdbcTemplate);
-  }
-
-  @Override
-  public void afterPropertiesSet() {
-    REGISTRY.clear();
-    REGISTRY.put("EMAIL", new EmailHandler());
-    REGISTRY.put("SMS", new SmsHandler());
-    REGISTRY.put("PUSH", new PushHandler());
+    this.channelAdapters = new HashMap<>();
+    for (NotificationChannelAdapter adapter : adapters) {
+      channelAdapters.put(adapter.getChannel(), adapter);
+    }
   }
 
   public synchronized LegacyNotificationResponse processNotification(String type, String target, String payload)
@@ -56,15 +51,15 @@ public class LegacyNotificationEngine implements InitializingBean {
       throw new RuntimeException("Circuit breaker OPEN via database state.");
     }
 
-    INotificationHandler handler = REGISTRY.get(safeType);
-    if (handler == null) {
+    NotificationChannelAdapter adapter = channelAdapters.get(safeType);
+    if (adapter == null) {
       logger.info("LOGGING TO DB: Unknown type attempted -> {}", type);
       dbManager.recordUnsupportedType(id, safeType);
       throw new Exception("Unsupported type: " + type);
     }
 
     try {
-      handler.execute(safeTarget, safePayload);
+      adapter.send(safeTarget, safePayload);
       dbManager.resetDatabaseFailures(id);
       return dbManager.getDispatchById(id);
     } catch (Exception e) {
@@ -281,31 +276,4 @@ public class LegacyNotificationEngine implements InitializingBean {
     }
   }
 
-  private interface INotificationHandler {
-    void execute(String target, String payload) throws Exception;
-  }
-
-  private static class EmailHandler implements INotificationHandler {
-    @Override
-    public void execute(String target, String payload) throws Exception {
-      if (target != null && target.contains("error")) {
-        throw new RuntimeException("SMTP Timeout");
-      }
-      logger.info("[EMAIL] {} -> {}", target, payload);
-    }
-  }
-
-  private static class SmsHandler implements INotificationHandler {
-    @Override
-    public void execute(String target, String payload) {
-      logger.info("[SMS] {} -> {}", target, payload);
-    }
-  }
-
-  private static class PushHandler implements INotificationHandler {
-    @Override
-    public void execute(String target, String payload) {
-      logger.info("[PUSH] {} -> {}", target, payload);
-    }
-  }
 }
