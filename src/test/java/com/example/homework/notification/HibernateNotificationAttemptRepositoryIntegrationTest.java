@@ -31,16 +31,16 @@ public class HibernateNotificationAttemptRepositoryIntegrationTest {
     assertThat(second).isGreaterThan(first);
     assertThat(next).isGreaterThan(second);
     LegacyNotificationResponse attempt = repository.getById(first);
-    assertThat(attempt.getType()).isEqualTo("EMAIL");
-    assertThat(attempt.getTarget()).isEqualTo("one@example.com");
-    assertThat(attempt.getPayload()).isEqualTo("hello");
-    assertThat(attempt.getStatus()).isEqualTo("N");
-    assertThat(attempt.getDispatchCount()).isEqualTo(1);
-    assertThat(attempt.getMessage()).isEqualTo("START");
-    assertThat(attempt.getCreatedAt()).isNotNull();
-    assertThat(attempt.getUpdatedAt()).isNotNull();
-    assertThat(repository.getLatest().getId()).isEqualTo(next);
-    assertThat(repository.getHistory()).extracting(LegacyNotificationResponse::getId)
+    assertThat(attempt.type()).isEqualTo("EMAIL");
+    assertThat(attempt.target()).isEqualTo("one@example.com");
+    assertThat(attempt.payload()).isEqualTo("hello");
+    assertThat(attempt.status()).isEqualTo("N");
+    assertThat(attempt.dispatchCount()).isEqualTo(1);
+    assertThat(attempt.message()).isEqualTo("START");
+    assertThat(attempt.createdAt()).isNotNull();
+    assertThat(attempt.updatedAt()).isNotNull();
+    assertThat(repository.getLatest().id()).isEqualTo(next);
+    assertThat(repository.getHistory()).extracting(LegacyNotificationResponse::id)
         .containsExactly(next, second, first);
   }
 
@@ -53,28 +53,28 @@ public class HibernateNotificationAttemptRepositoryIntegrationTest {
     long next = repository.openAttempt("PUSH", "three", "hello");
 
     assertThat(next).isGreaterThan(deleted);
-    assertThat(repository.getById(next).getTarget()).isEqualTo("three");
-    assertThat(repository.getById(first).getTarget()).isEqualTo("one");
+    assertThat(repository.getById(next).target()).isEqualTo("three");
+    assertThat(repository.getById(first).target()).isEqualTo("one");
   }
 
   @Test
   public void outcomesPreserveGlobalFailuresAndTruncateMessages() {
     long first = repository.openAttempt("EMAIL", "one", "payload");
     repository.recordFailure(first, "one", "x".repeat(300));
-    assertThat(repository.getById(first).getMessage()).hasSize(255);
+    assertThat(repository.getById(first).message()).hasSize(255);
     assertThat(repository.getGlobalFailureCount()).isEqualTo(1);
 
     long second = repository.openAttempt("FAX", "two", "payload");
     repository.recordUnsupportedType(second, "FAX");
-    assertThat(repository.getById(second).getStatus()).isEqualTo("U");
+    assertThat(repository.getById(second).status()).isEqualTo("U");
     assertThat(repository.getGlobalFailureCount()).isEqualTo(1);
 
     long third = repository.openAttempt("SMS", "three", "payload");
     repository.markAsSkipped(third, "rejected");
-    assertThat(repository.getById(third).getFailureCount()).isEqualTo(1);
-    assertThat(repository.getById(third).getStatus()).isEqualTo("R");
+    assertThat(repository.getById(third).failureCount()).isEqualTo(1);
+    assertThat(repository.getById(third).status()).isEqualTo("R");
     repository.resetFailures(third);
-    assertThat(repository.getById(third).getStatus()).isEqualTo("S");
+    assertThat(repository.getById(third).status()).isEqualTo("S");
     assertThat(repository.getGlobalFailureCount()).isZero();
   }
 
@@ -82,13 +82,13 @@ public class HibernateNotificationAttemptRepositoryIntegrationTest {
   public void blockedAttemptAndNullFailureMessageAreHandled() {
     long id = repository.openAttempt("EMAIL", "BLOCKED-recipient", "payload");
 
-    assertThat(repository.getById(id).getBlocked()).isEqualTo("Y");
+    assertThat(repository.getById(id).blocked()).isEqualTo("Y");
     assertThat(repository.isBlockedOrRateLimited(null)).isFalse();
 
     repository.recordFailure(id, "BLOCKED-recipient", null);
 
-    assertThat(repository.getById(id).getStatus()).isEqualTo("E");
-    assertThat(repository.getById(id).getMessage()).isNull();
+    assertThat(repository.getById(id).status()).isEqualTo("E");
+    assertThat(repository.getById(id).message()).isNull();
   }
 
   @Test

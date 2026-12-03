@@ -116,10 +116,6 @@ public class NotificationDispatchServiceTest {
   }
 
   private static LegacyNotificationResponse response(long id, String type, String status) {
-    LegacyNotificationResponse response = new LegacyNotificationResponse();
-    response.setId(id);
-    response.setType(type);
-    response.setStatus(status);
-    return response;
+    return new LegacyNotificationResponse(id, type, null, null, status, 0, 0, null, null, null, null);
   }
 }

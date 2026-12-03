@@ -20,7 +20,7 @@ public class LegacyNotificationController {
 
   @PostMapping("/send")
   public LegacyNotificationResponse send(@RequestBody LegacyNotificationRequest request) throws Exception {
-    return dispatchService.dispatch(request.getType(), request.getTarget(), request.getPayload());
+    return dispatchService.dispatch(request.type(), request.target(), request.payload());
   }
 
   @GetMapping("/history")

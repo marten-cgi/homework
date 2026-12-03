@@ -154,19 +154,18 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   }
 
   private LegacyNotificationResponse toResponse(NotificationAttemptEntity attempt) {
-    LegacyNotificationResponse response = new LegacyNotificationResponse();
-    response.setId(attempt.id);
-    response.setType(attempt.type);
-    response.setTarget(attempt.target);
-    response.setPayload(attempt.payload);
-    response.setStatus(attempt.status);
-    response.setFailureCount(attempt.failureCount);
-    response.setDispatchCount(attempt.dispatchCount);
-    response.setBlocked(attempt.blocked);
-    response.setMessage(attempt.message);
-    response.setCreatedAt(attempt.createdAt);
-    response.setUpdatedAt(attempt.updatedAt);
-    return response;
+    return new LegacyNotificationResponse(
+        attempt.id,
+        attempt.type,
+        attempt.target,
+        attempt.payload,
+        attempt.status,
+        attempt.failureCount,
+        attempt.dispatchCount,
+        attempt.blocked,
+        attempt.message,
+        attempt.createdAt,
+        attempt.updatedAt);
   }
 
   private String shorten(String value) {
