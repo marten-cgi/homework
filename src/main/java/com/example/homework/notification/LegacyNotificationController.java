@@ -12,24 +12,24 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/legacy/notifications")
 public class LegacyNotificationController {
 
-  private final LegacyNotificationEngine engine;
+  private final NotificationDispatchService dispatchService;
 
-  public LegacyNotificationController(LegacyNotificationEngine engine) {
-    this.engine = engine;
+  public LegacyNotificationController(NotificationDispatchService dispatchService) {
+    this.dispatchService = dispatchService;
   }
 
   @PostMapping("/send")
   public LegacyNotificationResponse send(@RequestBody LegacyNotificationRequest request) throws Exception {
-    return engine.processNotification(request.getType(), request.getTarget(), request.getPayload());
+    return dispatchService.dispatch(request.getType(), request.getTarget(), request.getPayload());
   }
 
   @GetMapping("/history")
   public List<LegacyNotificationResponse> history() {
-    return engine.getHistory();
+    return dispatchService.getHistory();
   }
 
   @GetMapping("/latest")
   public LegacyNotificationResponse latest() {
-    return engine.getLatestState();
+    return dispatchService.getLatestState();
   }
 }
