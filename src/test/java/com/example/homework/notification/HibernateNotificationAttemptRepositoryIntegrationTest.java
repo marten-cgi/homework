@@ -2,33 +2,24 @@ package com.example.homework.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
-import org.springframework.core.io.ClassPathResource;
+import org.junit.runner.RunWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.transaction.annotation.Transactional;
 
-public class JdbcNotificationAttemptRepositoryIntegrationTest {
+@RunWith(SpringRunner.class)
+@SpringBootTest
+@Transactional
+public class HibernateNotificationAttemptRepositoryIntegrationTest {
 
+  @Autowired
   private JdbcTemplate jdbcTemplate;
+
+  @Autowired
   private NotificationAttemptRepository repository;
-
-  @Before
-  public void setUp() {
-    DriverManagerDataSource dataSource = new DriverManagerDataSource(
-        "jdbc:h2:mem:repository-" + java.util.UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
-        "sa", "");
-    new ResourceDatabasePopulator(new ClassPathResource("schema.sql")).execute(dataSource);
-    jdbcTemplate = new JdbcTemplate(dataSource);
-    repository = new JdbcNotificationAttemptRepository(jdbcTemplate);
-  }
-
-  @After
-  public void tearDown() {
-    jdbcTemplate.execute("shutdown");
-  }
 
   @Test
   public void attemptsRoundTripWithDistinctIds() {
