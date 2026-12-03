@@ -5,6 +5,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -53,35 +55,37 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
 
   @Override
   public long openAttempt(final String type, final String target, final String payload) {
-    final long id = getNextId();
     final int nextDispatchCount = getTotalDispatches() + 1;
     final int currentFailureCount = getGlobalFailureCount();
     final String blocked = (target != null && target.toLowerCase().contains("blocked")) ? "Y" : "N";
     final Timestamp now = new Timestamp(System.currentTimeMillis());
 
+    KeyHolder keyHolder = new GeneratedKeyHolder();
     jdbcTemplate.update(
-        "insert into ntf_tx(id, tp, tgt, pld, st, fc, dc, bl, lm, crt, upd) "
-            + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        id,
-        type,
-        target,
-        payload,
-        "N",
-        currentFailureCount,
-        nextDispatchCount,
-        blocked,
-        "START",
-        now,
-        now);
+        connection -> {
+          var statement = connection.prepareStatement(
+              "insert into ntf_tx(tp, tgt, pld, st, fc, dc, bl, lm, crt, upd) "
+                  + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              java.sql.Statement.RETURN_GENERATED_KEYS);
+          statement.setString(1, type);
+          statement.setString(2, target);
+          statement.setString(3, payload);
+          statement.setString(4, "N");
+          statement.setInt(5, currentFailureCount);
+          statement.setInt(6, nextDispatchCount);
+          statement.setString(7, blocked);
+          statement.setString(8, "START");
+          statement.setTimestamp(9, now);
+          statement.setTimestamp(10, now);
+          return statement;
+        },
+        keyHolder);
 
-    return id;
-  }
-
-  private long getNextId() {
-    Long maxId = jdbcTemplate.queryForObject(
-        "select coalesce(max(id), 0) from ntf_tx",
-        Long.class);
-    return (maxId == null ? 0L : maxId) + 1L;
+    Number id = keyHolder.getKey();
+    if (id == null) {
+      throw new IllegalStateException("Database did not return a generated notification ID");
+    }
+    return id.longValue();
   }
 
   @Override
