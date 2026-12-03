@@ -2,7 +2,7 @@ package com.example.homework.notification;
 
 import java.sql.Timestamp;
 
-public record LegacyNotificationResponse(
+public record NotificationResponseDto(
     long id,
     String type,
     String target,

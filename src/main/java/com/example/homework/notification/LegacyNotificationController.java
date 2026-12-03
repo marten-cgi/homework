@@ -19,17 +19,17 @@ public class LegacyNotificationController {
   }
 
   @PostMapping("/send")
-  public LegacyNotificationResponse send(@RequestBody LegacyNotificationRequest request) throws Exception {
+  public NotificationResponseDto send(@RequestBody NotificationRequestDto request) throws Exception {
     return dispatchService.dispatch(request.type(), request.target(), request.payload());
   }
 
   @GetMapping("/history")
-  public List<LegacyNotificationResponse> history() {
+  public List<NotificationResponseDto> history() {
     return dispatchService.getHistory();
   }
 
   @GetMapping("/latest")
-  public LegacyNotificationResponse latest() {
+  public NotificationResponseDto latest() {
     return dispatchService.getLatestState();
   }
 }

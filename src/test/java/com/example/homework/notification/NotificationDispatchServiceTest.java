@@ -37,11 +37,11 @@ public class NotificationDispatchServiceTest {
 
   @Test
   public void successfulDispatchResetsAndReturnsStoredAttempt() throws Exception {
-    LegacyNotificationResponse stored = response(12, "EMAIL", "S");
+    NotificationResponseDto stored = response(12, "EMAIL", "S");
     when(repository.openAttempt("EMAIL", "buyer@example.com", "hello")).thenReturn(12L);
     when(repository.getById(12L)).thenReturn(stored);
 
-    LegacyNotificationResponse result = service.dispatch(" email ", " buyer@example.com ", "hello");
+    NotificationResponseDto result = service.dispatch(" email ", " buyer@example.com ", "hello");
 
     assertThat(result).isSameAs(stored);
     verify(emailAdapter).send("buyer@example.com", "hello");
@@ -107,7 +107,7 @@ public class NotificationDispatchServiceTest {
 
   @Test
   public void historyAndLatestAreDelegatedToRepository() {
-    LegacyNotificationResponse latest = response(50, "SMS", "S");
+    NotificationResponseDto latest = response(50, "SMS", "S");
     when(repository.getHistory()).thenReturn(List.of(latest));
     when(repository.getLatest()).thenReturn(latest);
 
@@ -115,7 +115,7 @@ public class NotificationDispatchServiceTest {
     assertThat(service.getLatestState()).isSameAs(latest);
   }
 
-  private static LegacyNotificationResponse response(long id, String type, String status) {
-    return new LegacyNotificationResponse(id, type, null, null, status, 0, 0, null, null, null, null);
+  private static NotificationResponseDto response(long id, String type, String status) {
+    return new NotificationResponseDto(id, type, null, null, status, 0, 0, null, null, null, null);
   }
 }

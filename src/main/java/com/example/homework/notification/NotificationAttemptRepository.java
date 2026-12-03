@@ -17,9 +17,9 @@ public interface NotificationAttemptRepository {
 
   void markAsSkipped(long id, String message);
 
-  LegacyNotificationResponse getById(long id);
+  NotificationResponseDto getById(long id);
 
-  List<LegacyNotificationResponse> getHistory();
+  List<NotificationResponseDto> getHistory();
 
-  LegacyNotificationResponse getLatest();
+  NotificationResponseDto getLatest();
 }

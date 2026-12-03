@@ -123,7 +123,7 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   }
 
   @Override
-  public LegacyNotificationResponse getById(long id) {
+  public NotificationResponseDto getById(long id) {
     NotificationAttemptEntity attempt = entityManager.find(NotificationAttemptEntity.class, id);
     if (attempt == null) {
       throw new EmptyResultDataAccessException(1);
@@ -132,7 +132,7 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   }
 
   @Override
-  public List<LegacyNotificationResponse> getHistory() {
+  public List<NotificationResponseDto> getHistory() {
     return entityManager.createQuery(
         "select a from NotificationAttempt a order by a.id desc",
         NotificationAttemptEntity.class)
@@ -144,7 +144,7 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
   }
 
   @Override
-  public LegacyNotificationResponse getLatest() {
+  public NotificationResponseDto getLatest() {
     List<NotificationAttemptEntity> items = entityManager.createQuery(
         "select a from NotificationAttempt a order by a.id desc",
         NotificationAttemptEntity.class)
@@ -153,8 +153,8 @@ public class HibernateNotificationAttemptRepository implements NotificationAttem
     return items.isEmpty() ? null : toResponse(items.get(0));
   }
 
-  private LegacyNotificationResponse toResponse(NotificationAttemptEntity attempt) {
-    return new LegacyNotificationResponse(
+  private NotificationResponseDto toResponse(NotificationAttemptEntity attempt) {
+    return new NotificationResponseDto(
         attempt.id,
         attempt.type,
         attempt.target,

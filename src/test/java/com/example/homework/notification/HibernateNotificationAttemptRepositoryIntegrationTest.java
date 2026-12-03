@@ -30,7 +30,7 @@ public class HibernateNotificationAttemptRepositoryIntegrationTest {
 
     assertThat(second).isGreaterThan(first);
     assertThat(next).isGreaterThan(second);
-    LegacyNotificationResponse attempt = repository.getById(first);
+    NotificationResponseDto attempt = repository.getById(first);
     assertThat(attempt.type()).isEqualTo("EMAIL");
     assertThat(attempt.target()).isEqualTo("one@example.com");
     assertThat(attempt.payload()).isEqualTo("hello");
@@ -40,7 +40,7 @@ public class HibernateNotificationAttemptRepositoryIntegrationTest {
     assertThat(attempt.createdAt()).isNotNull();
     assertThat(attempt.updatedAt()).isNotNull();
     assertThat(repository.getLatest().id()).isEqualTo(next);
-    assertThat(repository.getHistory()).extracting(LegacyNotificationResponse::id)
+    assertThat(repository.getHistory()).extracting(NotificationResponseDto::id)
         .containsExactly(next, second, first);
   }
 

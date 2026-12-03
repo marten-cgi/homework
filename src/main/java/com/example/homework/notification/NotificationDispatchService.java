@@ -24,7 +24,7 @@ public class NotificationDispatchService {
     }
   }
 
-  public synchronized LegacyNotificationResponse dispatch(String type, String target, String payload)
+  public synchronized NotificationResponseDto dispatch(String type, String target, String payload)
       throws Exception {
     String normalizedType = type != null ? type.trim().toUpperCase() : "";
     String normalizedTarget = target != null ? target.trim() : null;
@@ -62,11 +62,11 @@ public class NotificationDispatchService {
     }
   }
 
-  public List<LegacyNotificationResponse> getHistory() {
+  public List<NotificationResponseDto> getHistory() {
     return repository.getHistory();
   }
 
-  public LegacyNotificationResponse getLatestState() {
+  public NotificationResponseDto getLatestState() {
     return repository.getLatest();
   }
 }
