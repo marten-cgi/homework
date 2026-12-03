@@ -1,7 +1,5 @@
 package com.example.homework.notification;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.List;
 
@@ -17,24 +15,20 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
   private static final Logger logger = LoggerFactory.getLogger(JdbcNotificationAttemptRepository.class);
 
   private final JdbcTemplate jdbcTemplate;
-  private final RowMapper<LegacyNotificationResponse> rowMapper = new RowMapper<LegacyNotificationResponse>() {
-    @Override
-    public LegacyNotificationResponse mapRow(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
-      LegacyNotificationResponse response = new LegacyNotificationResponse();
-      response.setId(rs.getLong("id"));
-      response.setType(rs.getString("tp"));
-      response.setTarget(rs.getString("tgt"));
-      response.setPayload(rs.getString("pld"));
-      response.setStatus(rs.getString("st"));
-      response.setFailureCount(rs.getInt("fc"));
-      response.setDispatchCount(rs.getInt("dc"));
-      response.setBlocked("Y".equals(rs.getString("bl")) ? "Y" : "N");
-      response.setMessage(rs.getString("lm"));
-
-      response.setCreatedAt(rs.getTimestamp("crt"));
-      response.setUpdatedAt(rs.getTimestamp("upd"));
-      return response;
-    }
+  private final RowMapper<LegacyNotificationResponse> rowMapper = (rs, rowNum) -> {
+    LegacyNotificationResponse response = new LegacyNotificationResponse();
+    response.setId(rs.getLong("id"));
+    response.setType(rs.getString("tp"));
+    response.setTarget(rs.getString("tgt"));
+    response.setPayload(rs.getString("pld"));
+    response.setStatus(rs.getString("st"));
+    response.setFailureCount(rs.getInt("fc"));
+    response.setDispatchCount(rs.getInt("dc"));
+    response.setBlocked("Y".equals(rs.getString("bl")) ? "Y" : "N");
+    response.setMessage(rs.getString("lm"));
+    response.setCreatedAt(rs.getTimestamp("crt"));
+    response.setUpdatedAt(rs.getTimestamp("upd"));
+    return response;
   };
 
   public JdbcNotificationAttemptRepository(JdbcTemplate jdbcTemplate) {
@@ -54,7 +48,7 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
             + "  and crt >= dateadd('minute', -1, current_timestamp)",
         Integer.class,
         target);
-    return recentCount != null && recentCount.intValue() >= 3;
+    return recentCount != null && recentCount >= 3;
   }
 
   @Override
@@ -68,13 +62,13 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
     jdbcTemplate.update(
         "insert into ntf_tx(id, tp, tgt, pld, st, fc, dc, bl, lm, crt, upd) "
             + "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        Long.valueOf(id),
+        id,
         type,
         target,
         payload,
         "N",
-        Integer.valueOf(currentFailureCount),
-        Integer.valueOf(nextDispatchCount),
+        currentFailureCount,
+        nextDispatchCount,
         blocked,
         "START",
         now,
@@ -87,23 +81,18 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
     Long maxId = jdbcTemplate.queryForObject(
         "select coalesce(max(id), 0) from ntf_tx",
         Long.class);
-    return (maxId == null ? 0L : maxId.longValue()) + 1L;
+    return (maxId == null ? 0L : maxId) + 1L;
   }
 
   @Override
   public int getGlobalFailureCount() {
     List<Integer> results = jdbcTemplate.query(
         "select fc from ntf_tx order by id desc limit 1",
-        new RowMapper<Integer>() {
-          @Override
-          public Integer mapRow(ResultSet resultSet, int rowNum) throws SQLException {
-            return Integer.valueOf(resultSet.getInt(1));
-          }
-        });
+        (rs, rowNum) -> rs.getInt(1));
     if (results.isEmpty()) {
       return 0;
     }
-    return results.get(0).intValue();
+    return results.get(0);
   }
 
   @Override
@@ -112,10 +101,10 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
     jdbcTemplate.update(
         "update ntf_tx set st = ?, fc = ?, lm = ?, upd = ? where id = ?",
         "E",
-        Integer.valueOf(nextFailureCount),
+        nextFailureCount,
         shorten(error),
         new Timestamp(System.currentTimeMillis()),
-        Long.valueOf(id));
+        id);
     logger.info("[DB AUDIT] Inserted failure record for {}: {}", target, error);
   }
 
@@ -124,10 +113,10 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
     jdbcTemplate.update(
         "update ntf_tx set st = ?, fc = ?, lm = ?, upd = ? where id = ?",
         "S",
-        Integer.valueOf(0),
+        0,
         "SENT",
         new Timestamp(System.currentTimeMillis()),
-        Long.valueOf(id));
+        id);
   }
 
   @Override
@@ -137,7 +126,7 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
         "U",
         shorten("Unsupported type: " + type),
         new Timestamp(System.currentTimeMillis()),
-        Long.valueOf(id));
+        id);
   }
 
   @Override
@@ -147,7 +136,7 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
         "R",
         shorten(message),
         new Timestamp(System.currentTimeMillis()),
-        Long.valueOf(id));
+        id);
   }
 
   private int getTotalDispatches() {
@@ -157,7 +146,7 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
     if (latestDispatchCount == null) {
       return 0;
     }
-    return latestDispatchCount.intValue();
+    return latestDispatchCount;
   }
 
   @Override
@@ -165,7 +154,7 @@ public class JdbcNotificationAttemptRepository implements NotificationAttemptRep
     return jdbcTemplate.queryForObject(
         "select * from ntf_tx where id = ?",
         rowMapper,
-        Long.valueOf(id));
+        id);
   }
 
   @Override
